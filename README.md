@@ -128,3 +128,16 @@ Compatible Railway, Render, VPS, ou tout hébergeur Node.js.
 ---
 
 Made with ❤️ by un chasseur de succès, pour les chasseurs de succès.
+
+---
+
+## 🗺️ Guides communautaires
+
+Chaque jeu dispose d'une page détail accessible en cliquant dessus, qui affiche :
+- La liste complète des succès avec icônes, descriptions, et rareté globale (% joueurs)
+- Les succès cachés révélés
+- Pour chaque succès : les guides soumis par la communauté (lien externe, conseil, difficulté, tags)
+- Système de vote (+1 / -1) pour mettre en avant les meilleurs guides
+- Filtres : tous / débloqués / à débloquer / avec guide / rares
+
+La base de données SQLite est stockée dans `server/data/crazy.db` (ignoré par git).

@@ -15,11 +15,10 @@ const steamGet = async (endpoint) => {
 // GET /api/steam/games
 router.get("/games", requireAuth, async (req, res) => {
   console.log(`[Steam] Chargement jeux pour steamId: ${req.user.steamId}`);
-  console.log(`[Steam] API Key définie: ${!!process.env.STEAM_API_KEY}`);
   try {
-    const url = `/IPlayerService/GetOwnedGames/v0001/?key=${KEY()}&steamid=${req.user.steamId}&include_appinfo=true&format=json`;
-    const data = await steamGet(url);
-    console.log(`[Steam] Réponse brute:`, JSON.stringify(data.response).slice(0, 200));
+    const data = await steamGet(
+      `/IPlayerService/GetOwnedGames/v0001/?key=${KEY()}&steamid=${req.user.steamId}&include_appinfo=true&format=json`
+    );
     const games = (data.response?.games || []).map(g => ({
       appid:    g.appid,
       name:     g.name,
@@ -34,7 +33,9 @@ router.get("/games", requireAuth, async (req, res) => {
   }
 });
 
-// ⚠️ batch AVANT :appid pour éviter le conflit de routing
+// ⚠️ Routes spécifiques AVANT la route paramétrique :appid
+
+// GET /api/steam/achievements/batch?appids=...
 router.get("/achievements/batch", requireAuth, async (req, res) => {
   const appids = (req.query.appids || "").split(",").filter(Boolean).slice(0, 100);
   const results = await Promise.allSettled(
@@ -51,6 +52,69 @@ router.get("/achievements/batch", requireAuth, async (req, res) => {
   res.json({ results: results.map(r => r.status === "fulfilled" ? r.value : { appid: null, achieved: 0, total: 0 }) });
 });
 
+// GET /api/steam/achievements/:appid/detail — liste complète avec noms, icones, rareté
+router.get("/achievements/:appid/detail", requireAuth, async (req, res) => {
+  const { appid } = req.params;
+  const { steamId } = req.user;
+  try {
+    // Fetch player achievements (unlocked/locked)
+    const playerData = await steamGet(
+      `/ISteamUserStats/GetPlayerAchievements/v0001/?appid=${appid}&key=${KEY()}&steamid=${steamId}&l=french`
+    );
+    const playerAchievs = playerData.playerstats?.achievements || [];
+
+    // Fetch global achievement percentages (rarity)
+    let globalPcts = {};
+    try {
+      const globalData = await steamGet(
+        `/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002/?gameid=${appid}`
+      );
+      for (const a of (globalData.achievementpercentages?.achievements || [])) {
+        globalPcts[a.name] = a.percent;
+      }
+    } catch { /* rarity non dispo pour ce jeu */ }
+
+    // Fetch schema (display names, descriptions, icons)
+    let schema = {};
+    try {
+      const schemaData = await steamGet(
+        `/ISteamUserStats/GetSchemaForGame/v2/?key=${KEY()}&appid=${appid}&l=french`
+      );
+      for (const a of (schemaData.game?.availableGameStats?.achievements || [])) {
+        schema[a.name] = {
+          displayName:  a.displayName || a.name,
+          description:  a.description || "",
+          icon:         a.icon || "",
+          icongray:     a.icongray || "",
+          hidden:       a.hidden === 1,
+        };
+      }
+    } catch { /* schema non dispo */ }
+
+    const achievements = playerAchievs.map(a => ({
+      apiName:     a.apiname,
+      achieved:    a.achieved === 1,
+      unlocktime:  a.unlocktime || 0,
+      displayName: schema[a.apiname]?.displayName || a.apiname,
+      description: schema[a.apiname]?.description || "",
+      icon:        a.achieved ? (schema[a.apiname]?.icon || "") : (schema[a.apiname]?.icongray || ""),
+      hidden:      schema[a.apiname]?.hidden || false,
+      rarity:      globalPcts[a.apiname] ?? null,
+    })).sort((a, b) => {
+      // Tri : non débloqués d'abord, puis par rareté croissante
+      if (a.achieved !== b.achieved) return a.achieved ? 1 : -1;
+      if (a.rarity !== null && b.rarity !== null) return a.rarity - b.rarity;
+      return 0;
+    });
+
+    res.json({ achievements });
+  } catch (e) {
+    console.error("[Steam] detail error:", e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// GET /api/steam/achievements/:appid
 router.get("/achievements/:appid", requireAuth, async (req, res) => {
   const { appid } = req.params;
   try {
