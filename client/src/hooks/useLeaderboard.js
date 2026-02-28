@@ -3,20 +3,19 @@ import { useAuth } from "../context/AuthContext.jsx";
 
 export const useLeaderboard = () => {
   const { getAuthHeaders } = useAuth();
-  const [data,    setData]    = useState({ players: [], total: 0 });
-  const [monthly, setMonthly] = useState({ players: [], month: "" });
-  const [myRanks, setMyRanks] = useState(null);
-  const [gameTop, setGameTop] = useState({ players: [], gameName: "" });
-  const [loading, setLoading] = useState(false);
-  const [activeSort, setActiveSort] = useState("completed_games");
+  const [data,      setData]      = useState({ players: [], total: 0 });
+  const [monthly,   setMonthly]   = useState({ players: [], month: "" });
+  const [myRanks,   setMyRanks]   = useState(null);
+  const [gameTop,   setGameTop]   = useState({ players: [], gameName: "" });
+  const [loading,   setLoading]   = useState(false);
+  const [activeSort,setActiveSort]= useState("completed_games");
 
   const loadGlobal = useCallback(async (sort = "completed_games") => {
     setLoading(true); setActiveSort(sort);
     try {
       const res = await fetch(`/api/leaderboard?sort=${sort}&limit=50`, { headers: getAuthHeaders() });
-      const json = await res.json();
-      setData(json);
-    } catch (e) { console.error(e); }
+      setData(await res.json());
+    } catch {}
     setLoading(false);
   }, [getAuthHeaders]);
 
@@ -25,16 +24,15 @@ export const useLeaderboard = () => {
     try {
       const res = await fetch("/api/leaderboard/monthly", { headers: getAuthHeaders() });
       setMonthly(await res.json());
-    } catch (e) { console.error(e); }
+    } catch {}
     setLoading(false);
   }, [getAuthHeaders]);
 
   const loadMyRanks = useCallback(async () => {
     try {
       const res = await fetch("/api/leaderboard/me", { headers: getAuthHeaders() });
-      const json = await res.json();
-      setMyRanks(json);
-    } catch (e) { console.error(e); }
+      setMyRanks(await res.json());
+    } catch {}
   }, [getAuthHeaders]);
 
   const loadGameTop = useCallback(async (appid) => {
@@ -42,17 +40,18 @@ export const useLeaderboard = () => {
     try {
       const res = await fetch(`/api/leaderboard/game/${appid}`, { headers: getAuthHeaders() });
       setGameTop(await res.json());
-    } catch (e) { console.error(e); }
+    } catch {}
     setLoading(false);
   }, [getAuthHeaders]);
 
-  const syncStats = useCallback(async ({ completedGames, allGames, rareAchievements }) => {
+  const syncStats = useCallback(async ({ completedGames, allGames }) => {
     try {
-      await fetch("/api/leaderboard/sync", {
+      const res = await fetch("/api/leaderboard/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-        body: JSON.stringify({ completedGames, allGames, rareAchievements }),
+        body: JSON.stringify({ completedGames, allGames }),
       });
+      return await res.json();
     } catch (e) { console.error("[Leaderboard sync]", e); }
   }, [getAuthHeaders]);
 

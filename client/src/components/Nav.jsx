@@ -1,38 +1,31 @@
 import { useAuth } from "../context/AuthContext.jsx";
 
-const styles = {
-  nav: {
-    position: "sticky", top: 0, zIndex: 100, height: "var(--nav-h)",
-    background: "#000", borderBottom: "3px solid var(--red)",
-    display: "flex", alignItems: "center", justifyContent: "space-between",
-    padding: "0 1.5rem",
-  },
-  logo: {
-    fontFamily: "var(--font-display)", fontSize: "1.6rem", letterSpacing: "4px",
-    color: "#fff", display: "flex", alignItems: "center", gap: "10px", userSelect: "none",
-    flexShrink: 0,
-  },
-  logoDot: { width: 8, height: 8, background: "var(--red)", transform: "rotate(45deg)", flexShrink: 0, animation: "pulse 2s infinite" },
-  logoCrazy: { color: "var(--red)" },
-};
-
 export default function Nav({ activeTab, onTabChange }) {
   const { user, logout } = useAuth();
   const tabs = [
-    { id: "all",          label: "BIBLIOTHÈQUE"   },
-    { id: "completed",    label: "100% COMPLÉTÉS" },
-    { id: "inprogress",   label: "EN COURS"       },
-    { id: "suggestions",  label: "⚡ IA"           },
-    { id: "leaderboard",  label: "🏆 CLASSEMENT"  },
+    { id: "all",         label: "BIBLIOTHÈQUE"   },
+    { id: "completed",   label: "100% COMPLÉTÉS" },
+    { id: "inprogress",  label: "EN COURS"       },
+    { id: "suggestions", label: "⚡ IA"           },
+    { id: "leaderboard", label: "🏆 CLASSEMENT"  },
   ];
 
   return (
-    <nav style={styles.nav}>
-      <div style={styles.logo}>
-        <div style={styles.logoDot} />
-        <span><span style={styles.logoCrazy}>CRAZY</span> ACHIEVEMENT</span>
+    <nav style={{
+      position: "sticky", top: 0, zIndex: 100, height: "var(--nav-h)",
+      background: "#000", borderBottom: "3px solid var(--red)",
+      display: "flex", alignItems: "center", justifyContent: "space-between",
+      padding: "0 1.5rem",
+    }}>
+      {/* Logo */}
+      <div style={{ fontFamily: "var(--font-display)", fontSize: "1.6rem", letterSpacing: "4px",
+        color: "#fff", display: "flex", alignItems: "center", gap: "10px", userSelect: "none", flexShrink: 0 }}>
+        <div style={{ width: 8, height: 8, background: "var(--red)", transform: "rotate(45deg)",
+          flexShrink: 0, animation: "pulse 2s infinite" }} />
+        <span><span style={{ color: "var(--red)" }}>CRAZY</span> ACHIEVEMENT</span>
       </div>
 
+      {/* Tabs */}
       {user && (
         <div style={{ display: "flex", gap: "2px", overflowX: "auto" }}>
           {tabs.map(t => (
@@ -49,29 +42,48 @@ export default function Nav({ activeTab, onTabChange }) {
         </div>
       )}
 
-      <div style={{ display: "flex", alignItems: "center", gap: "1rem", flexShrink: 0 }}>
+      {/* User area */}
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
         {user ? (
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            {user.avatar && (
-              <img src={user.avatar} alt="" style={{ width: 34, height: 34, border: "2px solid var(--red)",
-                clipPath: "polygon(10% 0%,90% 0%,100% 10%,100% 90%,90% 100%,10% 100%,0% 90%,0% 10%)" }} />
-            )}
-            <span style={{ fontFamily: "var(--font-sub)", fontSize: "0.85rem", letterSpacing: "1px",
-              color: "var(--white-dim)", display: "none" /* hide on small screens */ }}>
-              {user.personaname}
-            </span>
+          <>
+            {/* Avatar — click → profil */}
+            <button onClick={() => onTabChange("profile")} title="Mon profil" style={{
+              background: "none", border: "none", cursor: "pointer", padding: 0,
+              display: "flex", alignItems: "center", gap: "8px",
+            }}>
+              {user.avatar ? (
+                <img src={user.avatar} alt="" style={{
+                  width: 34, height: 34, border: `2px solid ${activeTab === "profile" ? "var(--red)" : "var(--black4)"}`,
+                  clipPath: "polygon(10% 0%,90% 0%,100% 10%,100% 90%,90% 100%,10% 100%,0% 90%,0% 10%)",
+                  transition: "border-color .2s",
+                }} />
+              ) : (
+                <div style={{ width: 34, height: 34, background: "var(--black3)",
+                  border: "2px solid var(--black4)", display: "flex", alignItems: "center",
+                  justifyContent: "center", fontSize: "1rem" }}>👤</div>
+              )}
+            </button>
+            {/* Settings */}
+            <button onClick={() => onTabChange("settings")} title="Paramètres" style={{
+              background: "none", border: "none", cursor: "pointer", padding: "4px",
+              color: activeTab === "settings" ? "var(--red)" : "var(--white-muted)",
+              transition: "color .2s", fontSize: "1.1rem",
+            }}>⚙️</button>
+            {/* Logout */}
             <button onClick={logout} style={{
               fontFamily: "var(--font-sub)", fontSize: "0.7rem", letterSpacing: "2px",
               background: "transparent", border: "1px solid var(--white-muted)",
               color: "var(--white-muted)", cursor: "pointer", padding: "5px 12px", transition: "all .2s",
             }}
-            onMouseOver={e => { e.currentTarget.style.borderColor = "var(--red)"; e.currentTarget.style.color = "var(--red)"; }}
-            onMouseOut={e => { e.currentTarget.style.borderColor = "var(--white-muted)"; e.currentTarget.style.color = "var(--white-muted)"; }}>
+            onMouseOver={e => { e.currentTarget.style.borderColor="var(--red)"; e.currentTarget.style.color="var(--red)"; }}
+            onMouseOut={e => { e.currentTarget.style.borderColor="var(--white-muted)"; e.currentTarget.style.color="var(--white-muted)"; }}
+            >
               DÉCO
             </button>
-          </div>
+          </>
         ) : (
-          <div style={{ fontFamily: "var(--font-sub)", fontSize: "0.7rem", color: "var(--white-muted)", letterSpacing: "2px" }}>
+          <div style={{ fontFamily: "var(--font-sub)", fontSize: "0.7rem",
+            color: "var(--white-muted)", letterSpacing: "2px" }}>
             STEAM ACHIEVEMENT TRACKER
           </div>
         )}

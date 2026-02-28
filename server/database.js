@@ -37,47 +37,66 @@ db.exec(`
     PRIMARY KEY (guide_id, steam_id)
   );
 
-  -- ── Leaderboard players ──────────────────────────────────────────────────
+  -- ── Players & leaderboard ────────────────────────────────────────────────
   CREATE TABLE IF NOT EXISTS players (
-    steam_id          TEXT PRIMARY KEY,
-    personaname       TEXT NOT NULL,
-    avatar            TEXT DEFAULT '',
-    profileurl        TEXT DEFAULT '',
-    completed_games   INTEGER DEFAULT 0,
+    steam_id           TEXT PRIMARY KEY,
+    personaname        TEXT NOT NULL,
+    avatar             TEXT DEFAULT '',
+    profileurl         TEXT DEFAULT '',
+    completed_games    INTEGER DEFAULT 0,
     total_achievements INTEGER DEFAULT 0,
-    rare_achievements INTEGER DEFAULT 0,
-    completion_rate   REAL DEFAULT 0,
+    rare_achievements  INTEGER DEFAULT 0,
+    completion_rate    REAL DEFAULT 0,
     games_with_achievs INTEGER DEFAULT 0,
-    last_synced       TEXT DEFAULT (datetime('now'))
+    discord_webhook    TEXT DEFAULT '',
+    last_synced        TEXT DEFAULT (datetime('now'))
   );
   CREATE INDEX IF NOT EXISTS idx_players_completed ON players(completed_games DESC);
   CREATE INDEX IF NOT EXISTS idx_players_total     ON players(total_achievements DESC);
-  CREATE INDEX IF NOT EXISTS idx_players_rare      ON players(rare_achievements DESC);
   CREATE INDEX IF NOT EXISTS idx_players_rate      ON players(completion_rate DESC);
 
-  -- ── Monthly completions (100% ce mois) ──────────────────────────────────
+  -- ── Progression history ──────────────────────────────────────────────────
+  CREATE TABLE IF NOT EXISTS progression_history (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    steam_id         TEXT NOT NULL,
+    completed_games  INTEGER DEFAULT 0,
+    total_achievements INTEGER DEFAULT 0,
+    completion_rate  REAL DEFAULT 0,
+    recorded_at      TEXT DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_history_player ON progression_history(steam_id, recorded_at);
+
+  -- ── Monthly completions ──────────────────────────────────────────────────
   CREATE TABLE IF NOT EXISTS monthly_completions (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    steam_id   TEXT NOT NULL,
-    appid      TEXT NOT NULL,
-    game_name  TEXT NOT NULL,
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    steam_id     TEXT NOT NULL,
+    appid        TEXT NOT NULL,
+    game_name    TEXT NOT NULL,
     completed_at TEXT DEFAULT (datetime('now')),
     UNIQUE(steam_id, appid)
   );
   CREATE INDEX IF NOT EXISTS idx_monthly_month ON monthly_completions(completed_at);
 
-  -- ── Game leaderboard (top par jeu) ─────────────────────────────────────
+  -- ── Game leaderboard ─────────────────────────────────────────────────────
   CREATE TABLE IF NOT EXISTS game_completions (
-    steam_id        TEXT NOT NULL,
-    appid           TEXT NOT NULL,
-    game_name       TEXT NOT NULL,
-    player_name     TEXT NOT NULL,
-    player_avatar   TEXT DEFAULT '',
-    total_achievs   INTEGER DEFAULT 0,
-    completed_at    TEXT DEFAULT (datetime('now')),
+    steam_id      TEXT NOT NULL,
+    appid         TEXT NOT NULL,
+    game_name     TEXT NOT NULL,
+    player_name   TEXT NOT NULL,
+    player_avatar TEXT DEFAULT '',
+    total_achievs INTEGER DEFAULT 0,
+    completed_at  TEXT DEFAULT (datetime('now')),
     PRIMARY KEY (steam_id, appid)
   );
   CREATE INDEX IF NOT EXISTS idx_game_completions_appid ON game_completions(appid);
+
+  -- ── Badges earned ────────────────────────────────────────────────────────
+  CREATE TABLE IF NOT EXISTS player_badges (
+    steam_id   TEXT NOT NULL,
+    badge_id   TEXT NOT NULL,
+    earned_at  TEXT DEFAULT (datetime('now')),
+    PRIMARY KEY (steam_id, badge_id)
+  );
 `);
 
 export default db;
