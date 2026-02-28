@@ -1,17 +1,19 @@
 # 🏆 CRAZY ACHIEVEMENT
 
-**Steam achievement tracker pour chasseurs de succès.**  
-Connecte ton compte Steam via OAuth, analyse tes 100%, et reçois des suggestions IA personnalisées grâce à Claude.
+**Tracker de succès Steam communautaire pour chasseurs de succès.**  
+Connecte ton compte Steam via OAuth, suis ta progression, consulte les guides de la communauté et reçois des suggestions IA personnalisées.
 
 ---
 
 ## ✨ Features
 
 - **🎮 Connexion Steam OpenID** — Login sécurisé, aucun mot de passe stocké
-- **📊 Dashboard complet** — Bibliothèque, taux de complétion, barres de progression
-- **🏆 Salle des 100%** — Tous tes jeux parfaitement complétés
-- **⚡ Suggestions IA** — Claude analyse ton profil et recommande tes prochains 100%
-- **🔒 API sécurisée** — Clé Steam et Anthropic côté serveur uniquement
+- **📊 Dashboard complet** — Bibliothèque, taux de complétion, barres de progression par tier
+- **🏆 Salle des 100%** — Tous tes jeux parfaitement complétés en un coup d'œil
+- **🗺️ Guides communautaires** — Lien externe, conseil, difficulté, tags (missable, online...) et votes +/- par succès
+- **⚡ Suggestions IA** — Analyse ton profil et recommande tes prochains 100% (Groq / Gemini / Anthropic)
+- **🥇 Leaderboard** — Classement global, top du mois, et classement par jeu
+- **🔒 API sécurisée** — Clés Steam et IA côté serveur uniquement, jamais exposées au client
 
 ---
 
@@ -20,8 +22,8 @@ Connecte ton compte Steam via OAuth, analyse tes 100%, et reçois des suggestion
 ### Prérequis
 - Node.js 18+
 - Une [clé API Steam](https://steamcommunity.com/dev/apikey)
-- Une [clé API Anthropic](https://console.anthropic.com/)
-- Profil Steam **public**
+- Une clé IA gratuite — [Groq](https://console.groq.com) (recommandé) ou [Gemini](https://aistudio.google.com)
+- Profil Steam **public** (Paramètres → Confidentialité → Visibilité sur mes jeux → Tout le monde)
 
 ### Setup
 
@@ -30,7 +32,7 @@ Connecte ton compte Steam via OAuth, analyse tes 100%, et reçois des suggestion
 git clone https://github.com/TON_USERNAME/crazy-achievement.git
 cd crazy-achievement
 
-# Install toutes les dépendances
+# Installe toutes les dépendances
 npm run install:all
 
 # Configure le serveur
@@ -49,12 +51,24 @@ Le serveur tourne sur `http://localhost:3001`
 ## ⚙️ Configuration `server/.env`
 
 ```env
+# ── Steam ──────────────────────────────────────
 STEAM_API_KEY=xxxxxxxxxxxxxxxxxxxxx       # steamcommunity.com/dev/apikey
-ANTHROPIC_API_KEY=sk-ant-xxxxxxxxxx      # console.anthropic.com
-JWT_SECRET=random_string_min_32_chars    # openssl rand -base64 32
+JWT_SECRET=random_string_min_32_chars    # node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 CLIENT_URL=http://localhost:5173
 SERVER_URL=http://localhost:3001
 PORT=3001
+
+# ── IA — choisir UN provider ───────────────────
+AI_PROVIDER=groq                          # groq | gemini | anthropic
+
+# Groq (GRATUIT) → console.groq.com
+GROQ_API_KEY=gsk_xxxxxxxxxxxxxxxxxxxx
+
+# Gemini (GRATUIT) → aistudio.google.com
+# GEMINI_API_KEY=AIzaxxxxxxxxxxxxxxxxx
+
+# Anthropic (payant) → console.anthropic.com
+# ANTHROPIC_API_KEY=sk-ant-xxxxxxxxxxxxxxxxx
 ```
 
 ---
@@ -63,32 +77,44 @@ PORT=3001
 
 ```
 crazy-achievement/
-├── server/                     # API Express (Node.js)
-│   ├── index.js                # Point d'entrée serveur
+├── server/                       # API Express (Node.js)
+│   ├── index.js                  # Point d'entrée
+│   ├── database.js               # SQLite (guides + leaderboard)
+│   ├── data/                     # crazy.db — ignoré par git
 │   ├── middleware/
-│   │   └── auth.js             # Validation JWT
+│   │   └── auth.js               # Validation JWT
 │   └── routes/
-│       ├── auth.js             # Steam OpenID OAuth
-│       ├── steam.js            # Proxy API Steam
-│       └── ai.js               # Suggestions Claude
-└── client/                     # Frontend React (Vite)
+│       ├── auth.js               # Steam OpenID 2.0
+│       ├── steam.js              # Proxy API Steam
+│       ├── ai.js                 # Suggestions IA (multi-provider)
+│       ├── guides.js             # CRUD guides communautaires + votes
+│       └── leaderboard.js        # Classements joueurs
+└── client/                       # Frontend React (Vite)
     └── src/
         ├── App.jsx
         ├── context/
-        │   └── AuthContext.jsx # Gestion auth globale
+        │   └── AuthContext.jsx
         ├── pages/
-        │   ├── LoginPage.jsx   # Page de connexion
-        │   └── DashboardPage.jsx
+        │   ├── LoginPage.jsx
+        │   ├── DashboardPage.jsx
+        │   ├── GameDetailPage.jsx  # Succès + guides par jeu
+        │   └── LeaderboardPage.jsx
         ├── components/
         │   ├── Nav.jsx
         │   ├── StatsBar.jsx
         │   ├── GameCard.jsx
         │   ├── CompletedCard.jsx
         │   ├── SuggestionCard.jsx
-        │   └── LoadingScreen.jsx
+        │   ├── LoadingScreen.jsx
+        │   ├── AchievementRow.jsx  # Ligne succès avec guides
+        │   ├── GuideCard.jsx       # Carte guide communautaire
+        │   └── GuideForm.jsx       # Formulaire soumission guide
         ├── hooks/
-        │   ├── useSteamData.js     # Fetch + cache des données Steam
-        │   └── useAISuggestions.js # Appels à l'API Claude
+        │   ├── useSteamData.js
+        │   ├── useAISuggestions.js
+        │   ├── useGuides.js
+        │   ├── useGameDetail.js
+        │   └── useLeaderboard.js
         ├── utils/
         │   └── helpers.js
         └── styles/
@@ -99,17 +125,17 @@ crazy-achievement/
 
 ## 🎭 Design
 
-Inspiré de la licence **Persona** — palette rouge/noir/blanc, coupes diagonales, typographie bold condensed, animations cinétiques.  
-Fonts: **Bebas Neue** (display) + **Barlow Condensed** (UI) + **Barlow** (body)
+Inspiré de **Persona 5** — palette rouge/noir/blanc, coupes diagonales, typographie bold condensed, animations cinétiques.  
+Fonts : **Bebas Neue** (display) + **Barlow Condensed** (UI) + **Barlow** (body)
 
 ---
 
 ## 🔐 Sécurité
 
-- Authentification via **Steam OpenID 2.0** (standard officiel)
+- Authentification via **Steam OpenID 2.0** (standard officiel, aucun mot de passe)
 - Clés API jamais exposées au client (proxy serveur)
-- JWT signé avec expiration 7 jours
-- Aucune donnée sensible stockée côté base de données
+- JWT signé, expiration 7 jours
+- Base de données locale SQLite, aucune donnée sensible stockée
 
 ---
 
@@ -119,25 +145,14 @@ Fonts: **Bebas Neue** (display) + **Barlow Condensed** (UI) + **Barlow** (body)
 # Build du client
 npm run build
 
-# Le serveur sert aussi le client buildé en production
-# Configurer CLIENT_URL et SERVER_URL pour ton domaine
+# Le serveur peut servir le client buildé en production
+# Mettre à jour CLIENT_URL et SERVER_URL pour ton domaine en production
 ```
 
-Compatible Railway, Render, VPS, ou tout hébergeur Node.js.
+Compatible **Railway**, **Render**, **VPS**, ou tout hébergeur Node.js.
+
+> ⚠️ Ne pas commiter `server/.env` ni `server/data/` — déjà exclus dans `.gitignore`
 
 ---
 
-Made with ❤️ by un chasseur de succès, pour les chasseurs de succès.
-
----
-
-## 🗺️ Guides communautaires
-
-Chaque jeu dispose d'une page détail accessible en cliquant dessus, qui affiche :
-- La liste complète des succès avec icônes, descriptions, et rareté globale (% joueurs)
-- Les succès cachés révélés
-- Pour chaque succès : les guides soumis par la communauté (lien externe, conseil, difficulté, tags)
-- Système de vote (+1 / -1) pour mettre en avant les meilleurs guides
-- Filtres : tous / débloqués / à débloquer / avec guide / rares
-
-La base de données SQLite est stockée dans `server/data/crazy.db` (ignoré par git).
+Made with ❤️ par un chasseur de succès, pour les chasseurs de succès.
