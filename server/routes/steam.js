@@ -66,13 +66,27 @@ router.get("/achievements/:appid/detail", requireAuth, async (req, res) => {
     // Fetch global achievement percentages (rarity)
     let globalPcts = {};
     try {
-      const globalData = await steamGet(
-        `/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002/?gameid=${appid}`
-      );
-      for (const a of (globalData.achievementpercentages?.achievements || [])) {
-        globalPcts[a.name] = a.percent;
+      // v2 d'abord, puis v1 en fallback
+      let globalRes = await fetch(`${STEAM}/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002/?gameid=${appid}&key=${KEY()}&format=json`);
+      if (!globalRes.ok) {
+        globalRes = await fetch(`${STEAM}/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0001/?gameid=${appid}&key=${KEY()}&format=json`);
       }
-    } catch { /* rarity non dispo pour ce jeu */ }
+      if (globalRes.ok) {
+        const text = await globalRes.text();
+        if (text && text.trim() !== '{}') {
+          const globalData = JSON.parse(text);
+          const list = globalData.achievementpercentages?.achievements || [];
+          console.log(`[Steam] Rarity data for ${appid}: ${list.length} entries`);
+          for (const a of list) globalPcts[a.name] = a.percent;
+        } else {
+          console.log(`[Steam] Rarity: stats désactivées pour ${appid}`);
+        }
+      } else {
+        console.log(`[Steam] Rarity indisponible pour ${appid} (${globalRes.status})`);
+      }
+    } catch (e) {
+      console.log(`[Steam] Rarity fetch failed for ${appid}:`, e.message);
+    }
 
     // Fetch schema (display names, descriptions, icons)
     let schema = {};
@@ -99,7 +113,7 @@ router.get("/achievements/:appid/detail", requireAuth, async (req, res) => {
       description: schema[a.apiname]?.description || "",
       icon:        a.achieved ? (schema[a.apiname]?.icon || "") : (schema[a.apiname]?.icongray || ""),
       hidden:      schema[a.apiname]?.hidden || false,
-      rarity:      globalPcts[a.apiname] ?? null,
+      rarity:      null,
     })).sort((a, b) => {
       // Tri : non débloqués d'abord, puis par rareté croissante
       if (a.achieved !== b.achieved) return a.achieved ? 1 : -1;

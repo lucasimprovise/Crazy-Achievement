@@ -16,7 +16,6 @@ const FILTERS = [
   { id: "unlocked",   label: "DÉBLOQUÉS"    },
   { id: "locked",     label: "À DÉBLOQUER"  },
   { id: "with_guide", label: "AVEC GUIDE"   },
-  { id: "rare",       label: "RARES (<15%)" },
 ];
 
 export default function GameDetailPage({ game, onBack }) {
@@ -44,7 +43,6 @@ export default function GameDetailPage({ game, onBack }) {
     if (filter === "unlocked")   return a.achieved;
     if (filter === "locked")     return !a.achieved;
     if (filter === "with_guide") return guides[a.apiName]?.length > 0;
-    if (filter === "rare")       return a.rarity !== null && a.rarity <= 15;
     return true;
   });
 
@@ -97,7 +95,6 @@ export default function GameDetailPage({ game, onBack }) {
             <div style={{ display: "flex", gap: "1.5rem", flexWrap: "wrap" }}>
               {[
                 { label: "Guides communautaires", value: Object.values(guides).flat().length },
-                { label: "Succès rares (<15%)", value: achievements.filter(a => a.rarity !== null && a.rarity <= 15).length },
                 { label: "Succès cachés", value: achievements.filter(a => a.hidden).length },
               ].map((s, i) => (
                 <div key={i} style={{ fontFamily: "var(--font-sub)", fontSize: "0.75rem", letterSpacing: "1px" }}>

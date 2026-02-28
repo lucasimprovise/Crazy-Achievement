@@ -2,22 +2,6 @@ import { useState } from "react";
 import GuideCard from "./GuideCard.jsx";
 import GuideForm from "./GuideForm.jsx";
 
-const RARITY_COLOR = (pct) => {
-  if (pct === null) return "var(--white-muted)";
-  if (pct <= 5)   return "#ff2222";  // Ultra rare
-  if (pct <= 15)  return "#ff8c00";  // Rare
-  if (pct <= 30)  return "#f5c518";  // Peu commun
-  return "var(--white-muted)";       // Commun
-};
-
-const RARITY_LABEL = (pct) => {
-  if (pct === null) return "";
-  if (pct <= 5)   return "ULTRA RARE";
-  if (pct <= 15)  return "RARE";
-  if (pct <= 30)  return "PEU COMMUN";
-  return "COMMUN";
-};
-
 const PlusIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
     <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
@@ -33,8 +17,6 @@ const ChevronIcon = ({ open }) => (
 export default function AchievementRow({ achievement: a, guides = [], onSubmitGuide, onVote, onDelete, submitting, guideError }) {
   const [open,       setOpen]       = useState(false);
   const [showForm,   setShowForm]   = useState(false);
-  const rarityColor = RARITY_COLOR(a.rarity);
-  const rarityLabel = RARITY_LABEL(a.rarity);
   const guideCount  = guides.length;
 
   const handleSubmit = async (data) => {
@@ -97,19 +79,6 @@ export default function AchievementRow({ achievement: a, guides = [], onSubmitGu
             </div>
           )}
         </div>
-
-        {/* Rarity */}
-        {a.rarity !== null && (
-          <div style={{ textAlign: "right", flexShrink: 0 }}>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: "1rem", color: rarityColor }}>
-              {a.rarity.toFixed(1)}%
-            </div>
-            <div style={{ fontFamily: "var(--font-sub)", fontSize: "0.55rem", color: rarityColor,
-              letterSpacing: "1px" }}>
-              {rarityLabel}
-            </div>
-          </div>
-        )}
 
         {/* Guide count */}
         <div style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: "6px",
