@@ -1,0 +1,42 @@
+/* ═══ CRAZY ACHIEVEMENT — Persona 5 Design System ═══ */
+:root {
+  --red:        #cc0000;
+  --red-bright: #ff2222;
+  --red-dim:    #550000;
+  --red-glow:   rgba(204, 0, 0, 0.3);
+  --yellow:     #f5c518;
+  --yellow-dim: #7a6209;
+  --black:      #090909;
+  --black2:     #101010;
+  --black3:     #181818;
+  --black4:     #222222;
+  --white:      #f0ece4;
+  --white-dim:  #9a9490;
+  --white-muted:#4a4640;
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-sub:     'Barlow Condensed', sans-serif;
+  --font-body:    'Barlow', sans-serif;
+  --nav-h: 64px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+}
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--black2); }
+::-webkit-scrollbar-thumb { background: var(--red); }
+::selection { background: var(--red); color: var(--white); }
+
+@keyframes spin      { to { transform:rotate(360deg); } }
+@keyframes pulse     { 0%,100%{opacity:1}50%{opacity:.35} }
+@keyframes fadeUp    { from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)} }
+@keyframes slideIn   { from{opacity:0;transform:translateX(-32px)}to{opacity:1;transform:translateX(0)} }
+@keyframes fillBar   { from{width:0} }
+@keyframes shimmer   { 0%{background-position:-200% 0}100%{background-position:200% 0} }
+@keyframes popIn     { 0%{transform:scale(.85) rotate(-3deg);opacity:0}60%{transform:scale(1.04) rotate(.5deg)}100%{transform:scale(1) rotate(0);opacity:1} }
+@keyframes glowPulse { 0%,100%{box-shadow:0 0 12px var(--red-glow)}50%{box-shadow:0 0 28px var(--red-glow),0 0 60px var(--red-glow)} }
+@keyframes diagonal-wipe { from{clip-path:polygon(0 0,0 0,0 100%,0 100%)}to{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)} }
